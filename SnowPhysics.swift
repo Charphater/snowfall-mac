@@ -79,15 +79,36 @@ final class SnowPhysics {
         return true
     }
 
-    func step(dt: CGFloat, wind: CGFloat, cursor: CGPoint?, previousCursor: CGPoint?) {
-        // One small height bucket per ledge segment keeps piles bounded and collision work linear.
-        var heights: [Int: [Int: CGFloat]] = [:]
-        for p in particles {
-            if let id = p.support {
-                let bucket = Int(p.offset / 6)
-                heights[id, default: [:]][bucket] = max(heights[id]?[bucket] ?? 0, p.height + p.radius)
-            }
+    static let driftSpacing: CGFloat = 3
+
+    // Compact neighboring flakes into a shared height field. Each deposit spreads
+    // across the ledge, so a pile has no holes or individually outlined snowballs.
+    func driftProfiles() -> [Int: [CGFloat]] {
+        var profiles: [Int: [CGFloat]] = [:]
+        for surface in surfaces {
+            profiles[surface.id] = Array(repeating: 0, count: Int(ceil(surface.frame.width / Self.driftSpacing)) + 1)
         }
+        for particle in particles {
+            guard let id = particle.support, var profile = profiles[id] else { continue }
+            let reach: CGFloat = 14
+            let first = max(0, Int(floor((particle.offset - reach) / Self.driftSpacing)))
+            let last = min(profile.count - 1, Int(ceil((particle.offset + reach) / Self.driftSpacing)))
+            if first <= last {
+                for index in first...last {
+                    let distance = abs(CGFloat(index) * Self.driftSpacing - particle.offset) / reach
+                    if distance < 1 {
+                        let weight = (1 + cos(distance * .pi)) * 0.5
+                        profile[index] = min(28, profile[index] + max(0.7, particle.radius * 0.55) * weight)
+                    }
+                }
+            }
+            profiles[id] = profile
+        }
+        return profiles
+    }
+
+    func step(dt: CGFloat, wind: CGFloat, cursor: CGPoint?, previousCursor: CGPoint?) {
+        let heights = driftProfiles()
         for i in particles.indices {
             if particles[i].support != nil { continue }
             let oldY = particles[i].y
@@ -100,8 +121,9 @@ final class SnowPhysics {
             }.sorted { $0.frame.maxY > $1.frame.maxY }
             for surface in candidates {
                 let offset = x - surface.frame.minX
-                let bucket = Int(offset / 6)
-                let pile = min(18, heights[surface.id]?[bucket] ?? 0)
+                let profile = heights[surface.id] ?? []
+                let bucket = max(0, min(profile.count - 1, Int(offset / Self.driftSpacing)))
+                let pile: CGFloat = profile.isEmpty ? 0 : profile[bucket]
                 let landing = surface.frame.maxY + pile + particles[i].radius
                 if oldY >= landing && particles[i].y <= landing {
                     particles[i].support = surface.id
@@ -109,7 +131,6 @@ final class SnowPhysics {
                     particles[i].height = pile + particles[i].radius
                     particles[i].y = landing
                     particles[i].released = false
-                    heights[surface.id, default: [:]][bucket] = min(18, pile + particles[i].radius * 0.7)
                     break
                 }
             }

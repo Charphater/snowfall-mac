@@ -6,7 +6,7 @@ STAGE=$(mktemp -d "${TMPDIR:-/tmp}/snowfall-build.XXXXXX")
 trap 'rm -rf "$STAGE"' EXIT
 APP="$STAGE/Snowfall.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" build
-MACOSX_DEPLOYMENT_TARGET=13.0 swiftc -O -framework AppKit -framework QuartzCore main.swift SnowPhysics.swift -o "$APP/Contents/MacOS/Snowfall"
+MACOSX_DEPLOYMENT_TARGET=13.0 swiftc -O -framework AppKit -framework QuartzCore main.swift SnowPhysics.swift SnowRenderer.swift -o "$APP/Contents/MacOS/Snowfall"
 cp Info.plist "$APP/Contents/Info.plist"
 xattr -cr "$APP"
 codesign --force --deep --sign - "$APP"

@@ -76,15 +76,8 @@ final class SnowView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         NSColor.clear.setFill()
         dirtyRect.fill(using: .copy)
-        let path = NSBezierPath()
-        for particle in physics.particles {
-            if let support = particle.support,
-               let surface = physics.surfaces.first(where: { $0.id == support }),
-               !physics.isExposed(surface, x: particle.x) { continue }
-            path.appendOval(in: CGRect(x: particle.x - screen.frame.minX - particle.radius, y: particle.y - screen.frame.minY - particle.radius, width: particle.radius * 2, height: particle.radius * 2))
-        }
-        NSColor.white.withAlphaComponent(0.9).setFill()
-        path.fill()
+        SnowRenderer.draw(physics: physics, origin: screen.frame.origin,
+                          time: ProcessInfo.processInfo.systemUptime)
     }
 }
 

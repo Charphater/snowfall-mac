@@ -39,3 +39,18 @@ check(!slow.moved(dx: 30, now: 0), "A normal drag must not shake snow loose")
 check(!slow.moved(dx: -30, now: 2), "Slow reversals must not count as a shake")
 check(!slow.moved(dx: 30, now: 4), "Slow reversals must not count as a shake")
 print("PASS: settling, no wind, stationary piles, shake, Dock landing, brushing, closed windows, occlusion, slow dragging")
+
+let dense = SnowPhysics(bounds: bounds)
+dense.updateSurfaces([window, dock], now: 0)
+for offset in stride(from: 60, through: 180, by: 6) {
+    for _ in 0..<8 {
+        dense.particles.append(SnowParticle(x: 100 + CGFloat(offset), y: 502, support: 1, offset: CGFloat(offset), height: 2))
+    }
+}
+let profile = dense.driftProfiles()[1]!
+check(profile[30...50].allSatisfy { $0 > 15 }, "Neighboring deposits must merge into a dense bank without gaps")
+check(profile.allSatisfy { $0 <= 28 }, "Snowbanks must stay bounded")
+check(profile[0] == 0, "Empty ledges must not receive invented snow")
+dense.step(dt: 0, wind: 0, cursor: CGPoint(x: 220, y: 510), previousCursor: CGPoint(x: 200, y: 510))
+check(dense.driftProfiles()[1]![35] < profile[35], "Brushing must remove the dense snowbank too")
+print("PASS: dense continuous banks, bounded height, empty ledges, brushable accumulation")

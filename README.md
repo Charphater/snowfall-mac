@@ -9,7 +9,8 @@ A little winter for your Mac. A native, dependency-free menu bar app that floats
 - Flurries, Snowfall, and Blizzard presets.
 - Live density, falling speed, and left/right wind controls.
 - **No wind** checkbox (on by default) keeps falling snow vertical, even when changing presets.
-- Snow settles into shallow piles on visible window tops and the Dock edge.
+- Six-armed, branching snowflakes gently rotate as they fall.
+- Snow compacts into solid, smooth snowbanks on window tops and the Dock edge, instead of separate balls.
 - Sweep your cursor through snow to brush it away, or press **Clear snow**.
 - Shake a window left/right with two quick reversals to drop its snow toward the Dock.
 - Moving a window normally carries its snow with it; closing it drops its snow.
